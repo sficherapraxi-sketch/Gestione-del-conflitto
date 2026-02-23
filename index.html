@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PRAXI - Stile di gestione dei conflitti (TKI)</title>
+    <style>
+        :root {
+            --praxi-blue: #002855;
+            --wasabi-green: #cce97f;
+            --cool-grey: #eef1f8;
+            --white: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--cool-grey);
+            color: #111;
+        }
+
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: var(--praxi-blue);
+            color: var(--white);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .header-subtitle {
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        .badge {
+            border: 1px solid var(--wasabi-green);
+            border-radius: 16px;
+            padding: 4px 10px;
+            font-size: 11px;
+            color: var(--wasabi-green);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .container {
+ max-width: 900px;
+ margin: 24px auto 40px auto;
+ padding: 0 16px;
+ min-height: calc(100vh - 120px); /* per evitare tutto concentrato in alto */
+            max-width: 900px;
+            margin: 24px auto 40px auto;
+            padding: 0 16px;
+        }
+
+        .card {
+            background-color: var(--white);
+            border-radius: 10px;
+            padding: 24px 24px 28px 24px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-top: 0;
+            color: var(--praxi-blue);
+        }
+
+        p {
+            line-height: 1.5;
+            font-size: 15px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+
+        .btn-primary, .btn-secondary {
+            border-radius: 999px;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.05s ease, box-shadow 0.1s ease, background-color 0.1s ease, color 0.1s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background-color: var(--praxi-blue);
+            color: var(--white);
+        }
+
+        .btn-primary:hover:enabled {
+            background-color: #001b3a;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+
+        .btn-secondary {
+            background-color: var(--cool-grey);
+            color: #111;
+        }
+
+        .btn-secondary:hover:enabled {
+            background-color: #dde3f0;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+
+        .btn-primary:disabled,
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .question-counter {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar-wrapper {
+            width: 100%;
+            height: 8px;
+            background-color: var(--cool-grey);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, var(--wasabi-green), #a6c94a);
+            transition: width 0.2s ease;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .option-btn {
+            background-color: var(--cool-grey);
+            border-radius: 10px;
+            padding: 14px 16px;
+            border: 1px solid transparent;
+            text-align: left;
+            font-size: 15px;
+            cursor: pointer;
+            transition: border-color 0.1s ease, background-color 0.1s ease, transform 0.05s ease, box-shadow 0.1s ease;
+        }
+
+        .option-btn:hover {
+            border-color: var(--wasabi-green);
+            background-color: #e5efd0;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+
+        .option-btn.selected {
+            border-color: var(--praxi-blue);
+            background-color: #dde3f0;
+        }
+
+        .question-text {
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+
+        .style-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background-color: var(--cool-grey);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--praxi-blue);
+            margin-bottom: 12px;
+        }
+
+        .scores-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px 12px;
+            margin-top: 12px;
+            margin-bottom: 18px;
+        }
+
+        .score-item {
+            font-size: 13px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            background-color: var(--cool-grey);
+        }
+
+        .score-item strong {
+            color: var(--praxi-blue);
+        }
+
+        .secondary-style {
+            font-size: 13px;
+            padding: 8px 10px;
+            border-left: 3px solid var(--wasabi-green);
+            background-color: var(--cool-grey);
+            margin-top: 8px;
+        }
+
+        .footer-note {
+            font-size: 12px;
+            color: #555;
+            margin-top: 14px;
+        }
+
+        .result-title {
+            font-size: 22px;
+            margin-top: 4px;
+            margin-bottom: 4px;
+            color: var(--praxi-blue);
+        }
+
+        .result-style-name {
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--praxi-blue);
+        }
+
+        .download-note {
+            font-size: 12px;
+            color: #555;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 600px) {
+            .card {
+                padding: 18px 16px 22px 16px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            .header-title {
+                font-size: 16px;
+            }
+        }
+    @media (max-width: 600px) {
+ .header {
+ position: static; /* niente header sticky su mobile */
+ padding: 8px 12px;
+ }
+ .header-title {
+ font-size: 16px;
+ }
+ .header-subtitle {
+ font-size: 11px;
+ }
+ .container {
+ max-width: 900px;
+ margin: 24px auto 40px auto;
+ padding: 0 16px;
+ min-height: calc(100vh - 120px); /* per evitare tutto concentrato in alto */
+ margin: 10px auto 20px auto;
+ padding: 0 10px;
+ }
+ .card {
+ padding: 16px 14px 20px 14px;
+ }
+ h1 {
+ font-size: 20px;
+ }
+ p {
+ font-size: 14px;
+ }
+ .options {
+ gap: 10px;
+ }
+ .option-btn {
+ font-size: 14px;
+ padding: 12px 12px;
+ }
+}
+
+ </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <div class="header-title">PRAXI</div>
+            <div class="header-subtitle">Stile di gestione dei conflitti &mdash; Test TKI</div>
+        </div>
+        <div class="badge">Questionario online</div>
+    </div>
+
+    <div class="container">
+        <!-- Schermata iniziale -->
+        <div id="screen-intro" class="card screen active">
+            <h1>Stile di gestione dei conflitti (Thomas&ndash;Kilmann)</h1>
+            <p>
+                Questo questionario ti aiuta a esplorare il tuo <strong>stile prevalente di gestione dei conflitti</strong>.
+                Per ciascuna delle 30 coppie di affermazioni, scegli quella che descrive meglio come ti comporti 
+                <strong>di solito</strong> quando emergono divergenze con altre persone.
+            </p>
+            <p>
+                Non esistono risposte giuste o sbagliate: è importante che tu risponda in modo spontaneo e autentico.
+            </p>
+            <ul>
+                <li>30 domande, due alternative per volta.</li>
+                <li>Se nessuna ti sembra perfetta, scegli quella <strong>più vicina</strong> al tuo comportamento.</li>
+                <li>Alla fine vedrai il tuo profilo prevalente fra i 5 stili TKI.</li>
+            </ul>
+            <div class="btn-row">
+                <button class="btn-primary" onclick="startTest()">Inizia il questionario</button>
+            </div>
+        </div>
+
+        <!-- Schermata domande -->
+        <div id="screen-question" class="card screen">
+            <div class="question-counter" id="question-counter"></div>
+            <div class="progress-bar-wrapper">
+                <div class="progress-bar-fill" id="progress-bar"></div>
+            </div>
+            <div class="question-text" id="question-text"></div>
+            <div class="options" id="options-container"></div>
+            <div class="btn-row">
+                <button class="btn-secondary" id="btn-prev" onclick="goPrev()">Domanda precedente</button>
+                <button class="btn-primary" id="btn-next" onclick="goNext()">Domanda successiva</button>
+            </div>
+        </div>
+
+        <!-- Schermata risultati -->
+        <div id="screen-result" class="card screen">
+            <div class="style-badge">Risultato del questionario</div>
+            <div class="result-title">Il tuo stile prevalente di gestione dei conflitti</div>
+            <p class="result-style-name" id="result-style-name"></p>
+            <div id="result-style-description"></div>
+
+            <h3>Punteggi sui 5 stili</h3>
+            <div class="scores-grid" id="scores-grid"></div>
+            <div id="secondary-style" class="secondary-style" style="display:none;"></div>
+
+            <p class="footer-note">
+                Utilizza questo risultato come base per riflettere sui tuoi comportamenti e per discuterne con il tuo facilitatore.
+            </p>
+
+            <div class="btn-row">
+                <button class="btn-primary" onclick="downloadResultImage()">Scarica immagine del risultato</button>
+                <button class="btn-secondary" onclick="restartTest()">Ricomincia il questionario</button>
+            </div>
+            <p class="download-note">L'immagine contiene il tuo stile prevalente e il riepilogo dei punteggi.</p>
+
+            <canvas id="result-canvas" width="900" height="500" style="display:none;"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // ---------------------------------------------------------------------
+        // Dati del questionario TKI
+        // ---------------------------------------------------------------------
+
+        const STYLES = [
+            "Competitivo",
+            "Collaborativo",
+            "Mediatore",
+            "Evitante",
+            "Accomodante"
+        ];
+
+        const styleDescriptions = {
+            "Competitivo": `Siamo in presenza di una dinamica tipo vincitore-vinto. La persona che compete o che domina ignora i bisogni o le aspettative della controparte. La persona si batte per i propri interessi personali a costo di quelli dell’altro. È uno stile incentrato sul potere in cui per vincere si fa ricorso alle capacità di argomentazione, al peso della posizione rivestita.\n\nQuando è appropriato:\n• Quando un’azione rapida e chiara è di vitale importanza (es. in casi d’emergenza).\n• Quando occorre prendere misure impopolari in materie importanti (es. economiche).\n• Nei provvedimenti disciplinari.\n• Essendo certi d’essere nel giusto, in momenti cruciali riguardanti l’esistenza dell’azienda.\n• Per proteggere sé stessi, contro persone che vorrebbero trarre vantaggio da un comportamento non competitivo.` ,
+            "Accomodante": `La persona tralascia i propri interessi per soddisfare quelli altrui, con una quota di autosacrificio. Si minimizzano le differenze e si evidenzia ciò che vi è in comune per soddisfare gli interessi dell’altra parte.\n\nQuando è appropriato:\n• Quando ci si accorge di aver torto o di essere sulla via sbagliata.\n• Quando la questione è più importante per l’altro che per noi.\n• Quando una situazione di competizione in atto inizia a produrre svantaggi per noi.\n• Quando si può guadagnare credito per questioni future per noi più importanti.\n• Quando prevenire disordine e dispute ha un’alta priorità.\n• Quando si vogliono far crescere i collaboratori, permettendo loro di sperimentare e di apprendere dai propri errori.` ,
+            "Evitante": `Si abbandona il conflitto o si posticipa il problema al fine di allontanare la situazione che si percepisce come minacciosa o ansiogena.\n\nQuando è appropriato:\n• Nelle questioni di scarsa importanza, temporanee o quando ci sono problemi più urgenti.\n• Quando non è realistico pensare di raggiungere il proprio obiettivo (es. bassa influenza sulla decisione).\n• Quando qualcosa ci infastidisce ma non possiamo farci nulla (es. decisione governativa).\n• Quando nel negoziare la situazione conflittuale si corrono rischi troppo elevati.\n• Quando altri sono in posizione migliore o hanno abilità sociali maggiori per intervenire.\n• Quando il conflitto è sintomo di un problema più importante sottostante.\n• Quando raccogliere ulteriori informazioni offre vantaggi superiori a quelli di una decisione immediata.` ,
+            "Mediatore": `Entrambe le parti sacrificano qualcosa per raggiungere una decisione reciprocamente accettabile. Questo può comportare l’eliminazione delle differenze o lo scambio di concessioni per arrivare a una posizione intermedia. Tenendosi a metà tra competizione e adattamento, la questione viene affrontata in modo più diretto che con lo stile evitante, ma non sviscerata quanto con quello collaborativo.\n\nQuando è appropriato:\n• Quando gli obiettivi sono di media importanza e non vale la pena di accettare le conseguenze di uno stile competitivo.\n• Quando le parti hanno potere simile e perseguono obiettivi che si escludono a vicenda.\n• Per raggiungere temporaneamente un risultato in materie complesse.\n• Per ragioni politiche o di equilibrio.\n• Quando si ripiega su questo stile dopo che la collaborazione non ha avuto successo.` ,
+            "Collaborativo": `Questa modalità è spesso la più efficace, perché può portare alla risoluzione del problema e a soluzioni originali. Le parti esaminano insieme le differenze tra le rispettive posizioni per arrivare a una soluzione che le soddisfi entrambe (win-win).\n\nQuando è appropriato:\n• Quando gli interessi di entrambe le parti sono troppo rilevanti per accontentarsi di un compromesso.\n• Quando si vuole accrescere il coinvolgimento dell’altro e la corresponsabilità nella soluzione.\n• Quando occorre mettere insieme persone con capacità di comprensione profonda molto diverse.\n• Quando si vuole imparare attraverso la collaborazione, mettendo alla prova la propria visione delle cose e confrontandola con quelle degli altri.`
+        };
+
+        // Domande: testo opzione A e B (senza mostrare la lettera al partecipante)
+        const questions = [
+            {
+                a: "Ci sono occasioni in cui consento agli altri di assumersi la responsabilità di risolvere il problema.",
+                b: "Invece che negoziare sulle cose su cui siamo in disaccordo, cerco di sottolineare quelle su cui siamo entrambi d’accordo."
+            },
+            {
+                a: "Cerco di trovare soluzioni di compromesso.",
+                b: "Tento di affrontare tutte le sue e le mie preoccupazioni."
+            },
+            {
+                a: "Di solito sono fermo nel conseguire i miei obiettivi.",
+                b: "Potrei cercare di placare i sentimenti altrui e conservare la relazione."
+            },
+            {
+                a: "Cerco di trovare soluzioni di compromesso.",
+                b: "Talvolta sacrifico i miei desideri a favore di quelli dell’altra persona."
+            },
+            {
+                a: "Cerco decisamente l'aiuto dell’altro per trovare una soluzione.",
+                b: "Cerco di fare il possibile per evitare tensioni inutili."
+            },
+            {
+                a: "Cerco di evitare esperienze sgradevoli per me.",
+                b: "Cerco di convincere gli altri."
+            },
+            {
+                a: "Cerco di rimandare la questione finché non ho avuto tempo per rifletterci.",
+                b: "Cedo su alcuni punti in cambio di altri."
+            },
+            {
+                a: "Di solito sono fermo nel perseguire i miei obiettivi.",
+                b: "Tento di mettere allo scoperto tutte le preoccupazioni e questioni subito."
+            },
+            {
+                a: "Sento che non è sempre il caso di preoccuparsi delle differenze.",
+                b: "Faccio sforzi per ottenere le cose a modo mio."
+            },
+            {
+                a: "Sono fermo nel perseguire i miei obiettivi.",
+                b: "Cerco di trovare soluzioni di compromesso."
+            },
+            {
+                a: "Tento di mettere subito allo scoperto tutte le preoccupazioni e questioni.",
+                b: "Potrei cercare di placare i sentimenti altrui e conservare la relazione."
+            },
+            {
+                a: "Talvolta evito di prendere posizioni che potrebbero creare controversie.",
+                b: "Lascerò che l’altra persona la spunti su certe cose, se lei lo consentirà a me."
+            },
+            {
+                a: "Propongo un terreno neutrale.",
+                b: "Faccio pressione per ottenere ciò che voglio."
+            },
+            {
+                a: "Esprimo all’altro le mie idee e gli consento di esprimere le sue.",
+                b: "Mostro all’altro la logica e i vantaggi della mia posizione."
+            },
+            {
+                a: "Potrei cercare di placare i sentimenti altrui e conservare la relazione.",
+                b: "Cerco di fare di tutto per evitare tensioni."
+            },
+            {
+                a: "Cerco di non ferire i sentimenti altrui.",
+                b: "Cerco di convincere l'altro dei meriti della mia posizione."
+            },
+            {
+                a: "Sono di solito fermo nel perseguire i miei obiettivi.",
+                b: "Cerco di fare di tutto per evitare inutili tensioni."
+            },
+            {
+                a: "Se questo rende gli altri felici, posso lasciare che mantengano le loro opinioni.",
+                b: "Lascerò che l’altra persona la spunti su certe cose, se lei consentirà altrettanto a me."
+            },
+            {
+                a: "Tento di mettere allo scoperto tutte le preoccupazioni subito.",
+                b: "Cerco di rimandare la questione finché non ho avuto tempo per rifletterci."
+            },
+            {
+                a: "Tento immediatamente di appianare le divergenze.",
+                b: "Cerco di trovare una combinazione di guadagni e perdite per ciascuno dei due."
+            },
+            {
+                a: "Nell’affrontare le negoziazioni, cerco di considerare i desideri dell’altro.",
+                b: "Tendo sempre a una discussione aperta del problema."
+            },
+            {
+                a: "Cerco di trovare una posizione intermedia tra la mia e la sua.",
+                b: "Dichiaro i miei desideri."
+            },
+            {
+                a: "Spesso mi preoccupo di soddisfare tutti i nostri desideri.",
+                b: "Cerco di indurre l’altro a raggiungere un compromesso."
+            },
+            {
+                a: "Se la posizione dell’altro gli sembra molto importante, cerco di soddisfare i suoi desideri.",
+                b: "Cerco di indurre l’altro a raggiungere un compromesso."
+            },
+            {
+                a: "Cerco di dimostrare all’altra persona la logica e i vantaggi della mia posizione.",
+                b: "Nell’affrontare le negoziazioni, cerco di considerare i desideri dell’altro."
+            },
+            {
+                a: "Propongo un terreno neutrale.",
+                b: "Di solito cerco l’aiuto dell’altro per trovare una soluzione."
+            },
+            {
+                a: "Talvolta evito di prendere posizioni che potrebbero creare controversie.",
+                b: "Se questo rende gli altri felici, posso consentire che mantengano le loro opinioni."
+            },
+            {
+                a: "Sono di solito fermo nel perseguire i miei obiettivi.",
+                b: "Di solito cerco l’aiuto dell’altro per trovare una soluzione."
+            },
+            {
+                a: "Propongo un terreno neutrale.",
+                b: "Sento che non è sempre il caso di preoccuparsi delle divergenze."
+            },
+            {
+                a: "Cerco di non ferire i sentimenti altrui.",
+                b: "Condivido sempre il problema con l'altra persona in modo che possiamo collaborare."
+            }
+        ];
+
+        // Mapping (domanda, A/B) -> stile
+        // Indici domanda 0-29 corrispondono a 1-30 della griglia.
+        const mappingRaw = {
+            1:  { A: "Evitante",      B: "Accomodante" },
+            2:  { A: "Mediatore",     B: "Collaborativo" },
+            3:  { A: "Competitivo",   B: "Accomodante" },
+            4:  { A: "Mediatore",     B: "Accomodante" },
+            5:  { A: "Collaborativo", B: "Evitante" },
+            6:  { A: "Evitante",      B: "Competitivo" },
+            7:  { A: "Evitante",      B: "Mediatore" },
+            8:  { A: "Competitivo",   B: "Collaborativo" },
+            9:  { A: "Evitante",      B: "Competitivo" },
+            10: { A: "Competitivo",   B: "Mediatore" },
+            11: { A: "Collaborativo", B: "Accomodante" },
+            12: { A: "Evitante",      B: "Mediatore" },
+            13: { A: "Mediatore",     B: "Competitivo" },
+            14: { A: "Collaborativo", B: "Competitivo" },
+            15: { A: "Accomodante",   B: "Evitante" },
+            16: { A: "Accomodante",   B: "Competitivo" },
+            17: { A: "Competitivo",   B: "Evitante" },
+            18: { A: "Accomodante",   B: "Mediatore" },
+            19: { A: "Collaborativo", B: "Evitante" },
+            20: { A: "Collaborativo", B: "Mediatore" },
+            21: { A: "Accomodante",   B: "Collaborativo" },
+            22: { A: "Competitivo",   B: "Mediatore" },
+            23: { A: "Collaborativo", B: "Evitante" },
+            24: { A: "Accomodante",   B: "Mediatore" },
+            25: { A: "Competitivo",   B: "Accomodante" },
+            26: { A: "Mediatore",     B: "Collaborativo" },
+            27: { A: "Evitante",      B: "Accomodante" },
+            28: { A: "Competitivo",   B: "Collaborativo" },
+            29: { A: "Mediatore",     B: "Evitante" },
+            30: { A: "Accomodante",   B: "Collaborativo" }
+        };
+
+        function getStyleFor(questionIndex, letter) {
+            const row = mappingRaw[questionIndex + 1];
+            return row ? row[letter] : null;
+        }
+
+        // ---------------------------------------------------------------------
+        // Logica del questionario
+        // ---------------------------------------------------------------------
+
+        let currentQuestionIndex = 0;
+        let scores = {};
+        let answers = new Array(questions.length).fill(null); // A o B per ciascuna domanda
+
+        function resetScores() {
+            scores = {
+                "Competitivo": 0,
+                "Collaborativo": 0,
+                "Mediatore": 0,
+                "Evitante": 0,
+                "Accomodante": 0
+            };
+        }
+
+        function recalculateScores() {
+            resetScores();
+            answers.forEach((letter, index) => {
+                if (letter) {
+                    const style = getStyleFor(index, letter);
+                    if (style && scores.hasOwnProperty(style)) {
+                        scores[style] += 1;
+                    }
+                }
+            });
+        }
+
+        function startTest() {
+            // Parte sempre dalla domanda 1
+            currentQuestionIndex = 0;
+            document.getElementById('screen-intro').classList.remove('active');
+            document.getElementById('screen-result').classList.remove('active');
+            document.getElementById('screen-question').classList.add('active');
+            showQuestion();
+        }
+
+        function restartTest() {
+            // Torna alla schermata iniziale e azzera completamente
+            resetScores();
+            answers = new Array(questions.length).fill(null);
+            currentQuestionIndex = 0;
+            document.getElementById('screen-question').classList.remove('active');
+            document.getElementById('screen-result').classList.remove('active');
+            document.getElementById('screen-intro').classList.add('active');
+            document.getElementById('progress-bar').style.width = '0%';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showQuestion() {
+            const total = questions.length;
+            if (currentQuestionIndex >= total) {
+                showResult();
+                return;
+            }
+
+            const questionNumber = currentQuestionIndex + 1;
+            document.getElementById('question-counter').textContent = `Domanda ${questionNumber} di ${total}`;
+            document.getElementById('question-text').textContent = ""; // Le domande sono implicite nelle affermazioni
+
+            // aggiorna barra di avanzamento in base alle risposte date
+            const answeredCount = answers.filter(a => a !== null).length;
+            const progress = (answeredCount / total) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+
+            const q = questions[currentQuestionIndex];
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            // Creiamo array opzioni per poterle randomizzare
+            const rawOptions = [
+                { letter: 'A', text: q.a },
+                { letter: 'B', text: q.b }
+            ];
+
+            // Randomizza ordine
+            for (let i = rawOptions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [rawOptions[i], rawOptions[j]] = [rawOptions[j], rawOptions[i]];
+            }
+
+            const savedAnswer = answers[currentQuestionIndex];
+
+            rawOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt.text;
+                if (savedAnswer && opt.letter === savedAnswer) {
+                    btn.classList.add('selected');
+                }
+                btn.onclick = () => handleAnswer(opt.letter);
+                optionsContainer.appendChild(btn);
+            });
+
+            // gestisci visibilità / stato pulsanti avanti/indietro
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+
+            btnPrev.disabled = currentQuestionIndex === 0;
+            const hasAnswer = !!savedAnswer;
+            btnNext.disabled = !hasAnswer; // domanda obbligatoria
+            btnNext.textContent = (currentQuestionIndex === total - 1) ? 'Vai al risultato' : 'Domanda successiva';
+        }
+
+        function handleAnswer(letter) {
+            // salva risposta e ricalcola punteggi
+            answers[currentQuestionIndex] = letter;
+            recalculateScores();
+
+            // avanzamento automatico mantenuto, ma solo se non siamo oltre l'ultima domanda
+            const total = questions.length;
+            if (currentQuestionIndex < total - 1) {
+                currentQuestionIndex += 1;
+                showQuestion();
+            } else {
+                // se era l'ultima domanda, si va direttamente al risultato
+                showResult();
+            }
+        }
+
+        function goPrev() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex -= 1;
+                showQuestion();
+            }
+        }
+
+        function goNext() {
+            const total = questions.length;
+            // Non permette di avanzare senza risposta
+            if (!answers[currentQuestionIndex]) {
+                return;
+            }
+            if (currentQuestionIndex < total - 1) {
+                currentQuestionIndex += 1;
+                showQuestion();
+            } else if (currentQuestionIndex === total - 1) {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            recalculateScores();
+            document.getElementById('progress-bar').style.width = '100%';
+
+            document.getElementById('screen-question').classList.remove('active');
+            document.getElementById('screen-result').classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Determina lo stile prevalente
+            let maxScore = -1;
+            let mainStyle = null;
+            let secondaryStyle = null;
+
+            for (const style of STYLES) {
+                const value = scores[style] || 0;
+                if (value > maxScore) {
+                    maxScore = value;
+                    mainStyle = style;
+                    secondaryStyle = null;
+                } else if (value === maxScore && mainStyle !== null) {
+                    secondaryStyle = style;
+                }
+            }
+
+            document.getElementById('result-style-name').textContent = mainStyle ? mainStyle : '';
+
+            const desc = styleDescriptions[mainStyle] || '';
+            document.getElementById('result-style-description').innerHTML = desc
+                .split("\n\n")
+                .map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`)
+                .join('');
+
+            const grid = document.getElementById('scores-grid');
+            grid.innerHTML = '';
+            STYLES.forEach(style => {
+                const div = document.createElement('div');
+                div.className = 'score-item';
+                div.innerHTML = `<strong>${style}:</strong> ${scores[style] || 0} punti`;
+                grid.appendChild(div);
+            });
+
+            const secondaryEl = document.getElementById('secondary-style');
+            if (secondaryStyle && scores[secondaryStyle] === maxScore && secondaryStyle !== mainStyle) {
+                secondaryEl.style.display = 'block';
+                secondaryEl.textContent = `Hai anche una forte tendenza verso lo stile "${secondaryStyle}" (punteggio pari allo stile principale).`;
+            } else {
+                secondaryEl.style.display = 'none';
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // Download immagine del risultato (canvas)
+        // ---------------------------------------------------------------------
+
+        function downloadResultImage() {
+            const canvas = document.getElementById('result-canvas');
+            const ctx = canvas.getContext('2d');
+
+            // sfondo
+            ctx.fillStyle = '#eef1f8';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // header barra
+            ctx.fillStyle = '#002855';
+            ctx.fillRect(0, 0, canvas.width, 70);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 24px "Segoe UI", sans-serif';
+            ctx.fillText('PRAXI', 24, 42);
+
+            ctx.font = '14px "Segoe UI", sans-serif';
+            ctx.fillText('Stile di gestione dei conflitti – Test TKI', 24, 60);
+
+            // titolo
+            const mainStyle = document.getElementById('result-style-name').textContent || '';
+            ctx.fillStyle = '#002855';
+            ctx.font = 'bold 22px "Segoe UI", sans-serif';
+            ctx.fillText('Stile prevalente:', 24, 110);
+
+            ctx.font = 'bold 26px "Segoe UI", sans-serif';
+            ctx.fillText(mainStyle, 24, 145);
+
+            // punteggi
+            ctx.font = '18px "Segoe UI", sans-serif';
+            ctx.fillText('Punteggi sui 5 stili', 24, 190);
+
+            const styles = STYLES;
+            let y = 220;
+            ctx.font = '15px "Segoe UI", sans-serif';
+            styles.forEach(style => {
+                const val = scores[style] || 0;
+                ctx.fillStyle = '#002855';
+                ctx.fillText(style + ':', 24, y);
+                ctx.fillStyle = '#000000';
+                ctx.fillText(val + ' punti', 180, y);
+                y += 26;
+            });
+
+            // nota finale
+            ctx.fillStyle = '#555555';
+            ctx.font = '12px "Segoe UI", sans-serif';
+            wrapText(ctx,
+                'Utilizza questo risultato come base per riflettere sui tuoi comportamenti e per discuterne con il tuo facilitatore.',
+                24, y + 24, canvas.width - 48, 18
+            );
+
+            // download
+            const link = document.createElement('a');
+            link.download = 'risultato_stile_conflitto_TKI.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                const metrics = ctx.measureText(testLine);
+                const testWidth = metrics.width;
+                if (testWidth > maxWidth && n > 0) {
+                    ctx.fillText(line, x, y);
+                    line = words[n] + ' ';
+                    y += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line, x, y);
+        }
+    </script>
+</body>
+</html>
